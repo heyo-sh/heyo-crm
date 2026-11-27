@@ -1,0 +1,74 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "{{PROJECT_NAME}}",
+  "main": "./workers/app.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./build/client"
+  },
+  "vars": {
+    "APP_ORIGIN": "http://localhost:5173"
+  },
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "{{PROJECT_NAME}}-files"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "JOBS",
+        "queue": "{{PROJECT_NAME}}-jobs"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "{{PROJECT_NAME}}-jobs",
+        "max_batch_size": 10,
+        "max_retries": 5,
+        "dead_letter_queue": "{{PROJECT_NAME}}-jobs-dlq"
+      }
+    ]
+  },
+  "triggers": {
+    "crons": ["* * * * *", "0 3 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  },
+  "env": {
+    "staging": {
+      "name": "{{PROJECT_NAME}}-staging",
+      "vars": {
+        "APP_ORIGIN": "https://{{PROJECT_NAME}}-staging.example.workers.dev"
+      },
+      "r2_buckets": [
+        {
+          "binding": "FILES",
+          "bucket_name": "{{PROJECT_NAME}}-staging-files"
+        }
+      ],
+      "queues": {
+        "producers": [
+          {
+            "binding": "JOBS",
+            "queue": "{{PROJECT_NAME}}-staging-jobs"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "{{PROJECT_NAME}}-staging-jobs",
+            "max_batch_size": 10,
+            "max_retries": 5,
+            "dead_letter_queue": "{{PROJECT_NAME}}-staging-jobs-dlq"
+          }
+        ]
+      },
+      "triggers": {
+        "crons": ["* * * * *", "0 3 * * *"]
+      }
+    }
+  }
+}

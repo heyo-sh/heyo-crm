@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+coverage/
+.react-router/
+.wrangler/
+.heyo-playground/
+
+# The example is written by `create-heyo-crm` on first use
+# (`bun run example up react-router-cloudflare`). Committing a copy of the
+# template is how a template and its example drift apart.
+examples/react-router-cloudflare/
+
+*.tsbuildinfo
+*.tgz
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.DS_Store

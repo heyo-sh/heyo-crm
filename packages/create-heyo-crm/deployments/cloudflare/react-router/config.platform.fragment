@@ -1,0 +1,40 @@
+/**
+ * The Worker's `env`, from whichever half of the runtime has it.
+ *
+ * In a deployed Worker `cloudflare:workers` resolves and carries the
+ * bindings and secrets. In the Vite dev server it does too — the server
+ * runs inside workerd. The CLI (`heyo-crm migrate`, `seed`) runs on Node,
+ * where neither exists, and reads `.dev.vars`/`.env` through `process.env`
+ * instead. `workers/app.ts` also hands the request's `env` over through a
+ * global, which is the half that works in every build.
+ */
+async function workerEnv(): Promise<Record<string, unknown>> {
+  const injected = (
+    globalThis as { __heyoCloudflareEnv?: Record<string, unknown> }
+  ).__heyoCloudflareEnv;
+  if (injected) return injected;
+  try {
+    const module = (await import(/* @vite-ignore */ "cloudflare:workers")) as {
+      env?: Record<string, unknown>;
+    };
+    return module.env ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** A secret or variable: the Worker's env first, then the process's. */
+async function secret(name: string): Promise<string | undefined> {
+  const env = await workerEnv();
+  const value =
+    env[name] ?? (typeof process !== "undefined" ? process.env[name] : undefined);
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+/** R2, for the uploaded CSV and the report. Private; nothing is served from it. */
+const files = async (): Promise<FilesBinding | undefined> =>
+  (await workerEnv()).FILES as FilesBinding | undefined;
+
+/** The queue that processes an import in batches. */
+const queue = async (): Promise<QueueBinding | undefined> =>
+  (await workerEnv()).JOBS as QueueBinding | undefined;

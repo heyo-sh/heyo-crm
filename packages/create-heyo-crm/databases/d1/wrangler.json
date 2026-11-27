@@ -1,0 +1,22 @@
+{
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "{{PROJECT_NAME}}",
+      "database_id": "local",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "staging": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "{{PROJECT_NAME}}-staging",
+          "database_id": "staging",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "name": "heyo-crm-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.3",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "bun run --filter @heyo-sh/heyo-crm build && bun run --filter @heyo-sh/heyo-crm-admin build && bun run --filter @heyo-sh/create-heyo-crm build",
+    "test": "bun test",
+    "example": "bun scripts/examples.ts",
+    "templates": "bun scripts/templates.ts",
+    "test:e2e": "playwright test --project chromium",
+    "test:e2e:release": "playwright test --project chromium --project firefox --project webkit",
+    "test:e2e:staging": "playwright test --project staging",
+    "test:e2e:report": "playwright show-report .heyo-playground/e2e/report",
+    "typecheck": "bun run --filter @heyo-sh/heyo-crm build && bun run --filter @heyo-sh/heyo-crm typecheck && bun run --filter @heyo-sh/heyo-crm-admin typecheck && bun run --filter @heyo-sh/create-heyo-crm typecheck && tsc -p tsconfig.scripts.json && tsc -p tsconfig.e2e.json",
+    "format": "prettier --write .",
+    "lint": "prettier --check .",
+    "format-staged": "lint-staged",
+    "prepare": "husky",
+    "knip": "knip",
+    "quality:pre-push": "bun run lint && bun run knip && bun run typecheck && bun test && bun run templates --check",
+    "quality": "bun run lint && bun run knip && bun run typecheck && bun test && bun run templates --check && bun run build",
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun install --lockfile-only",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@changesets/cli": "3.0.3",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.6",
+    "bun-types": "1.4.4",
+    "husky": "9.1.7",
+    "knip": "6.44.0",
+    "lint-staged": "17.6.0",
+    "prettier": "3.9.10",
+    "typescript": "7.0.2"
+  },
+  "lint-staged": {
+    "*.{cjs,css,cts,html,js,json,jsonc,jsx,md,mdx,mjs,mts,ts,tsx,yaml,yml}": "prettier --write"
+  }
+}

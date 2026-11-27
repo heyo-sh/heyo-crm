@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+**/.react-router/
+**/.wrangler/
+# The generator's copy is written by `scripts/templates.ts` byte for byte
+# from the engine's migrations and compared on `--check`; formatting it would
+# make the comparison fail.
+packages/create-heyo-crm/databases/*/migrations/
+# These TypeScript templates contain generator slots that are intentionally
+# not valid TypeScript until scaffolded.
+packages/create-heyo-crm/templates/*/heyo-crm.config.ts
+bun.lock
+**/*.svg
+# Vendored unchanged from the Hairline skill (see hairline-LICENSE).
+packages/heyo-crm-admin/src/app/art/hairline-kernel.js

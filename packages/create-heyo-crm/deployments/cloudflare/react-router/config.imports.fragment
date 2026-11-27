@@ -1,0 +1,1 @@
+import type { FilesBinding, QueueBinding } from "@heyo-sh/heyo-crm/types";

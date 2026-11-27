@@ -1,0 +1,50 @@
+{
+  "name": "@heyo-sh/create-heyo-crm",
+  "version": "0.0.0",
+  "description": "Create a Heyo CRM project: React Router on Cloudflare Workers with D1, R2 and Queues.",
+  "keywords": [
+    "crm",
+    "create",
+    "scaffold",
+    "react-router",
+    "cloudflare"
+  ],
+  "homepage": "https://heyo.sh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyo-sh/heyo-crm.git",
+    "directory": "packages/create-heyo-crm"
+  },
+  "bugs": {
+    "url": "https://github.com/heyo-sh/heyo-crm/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "create-heyo-crm": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "deployments",
+    "databases",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.8.1"
+  },
+  "scripts": {
+    "dev": "bun run build --watch",
+    "build": "bun build src/index.ts --outdir dist --target node --external @clack/prompts && bun run build:types",
+    "build:types": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test"
+  }
+}

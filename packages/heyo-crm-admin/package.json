@@ -1,0 +1,54 @@
+{
+  "name": "@heyo-sh/heyo-crm-admin",
+  "version": "0.0.0",
+  "description": "The Heyo CRM admin panel: one bundle, served from the CRM handler itself.",
+  "keywords": [
+    "crm",
+    "admin-panel",
+    "heyo-ui"
+  ],
+  "homepage": "https://heyo.sh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyo-sh/heyo-crm.git",
+    "directory": "packages/heyo-crm-admin"
+  },
+  "bugs": {
+    "url": "https://github.com/heyo-sh/heyo-crm/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "peerDependencies": {
+    "@heyo-sh/heyo-crm": "0.0.0"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "21.0.4",
+    "@heyo-sh/heyo-crm": "workspace:*",
+    "@heyo-sh/heyo-ui": "0.5.1",
+    "@tabler/icons-react": "3.49.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "bun-plugin-tailwind": "0.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwindcss": "4.3.3"
+  },
+  "scripts": {
+    "build": "bun build.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

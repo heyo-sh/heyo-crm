@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # A newer PR run may supersede an older one, but a reusable Release check
+  # must not cancel another release's verification on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run quality checks
+        run: bun run quality
+
+  example:
+    name: Example (react-router-cloudflare, ${{ matrix.package-manager }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The generator supports four package managers and must not require
+        # Bun to run a generated project; the matrix is what proves it.
+        package-manager: [npm, pnpm, bun]
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - uses: pnpm/action-setup@v4
+        if: matrix.package-manager == 'pnpm'
+        with:
+          version: 10
+      - run: bun install --frozen-lockfile
+      - run: bun run example smoke react-router-cloudflare --package-manager ${{ matrix.package-manager }}
+      - run: bun run example build react-router-cloudflare --no-build
+
+  e2e:
+    name: End to end (packed generator → wrangler dev → Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      # The suite builds the packages, generates a project from their
+      # tarballs, type-checks and builds it, starts two Workers on
+      # `wrangler dev` and drives the panel and the API. A failure blocks
+      # the merge and, through `verify`, the release.
+      - run: bun run test:e2e
+      - name: Upload the report and the failures' traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            .heyo-playground/e2e/report
+            .heyo-playground/e2e/results
+            .heyo-playground/e2e/state/*.log
+          retention-days: 14

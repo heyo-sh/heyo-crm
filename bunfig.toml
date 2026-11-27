@@ -1,0 +1,16 @@
+# One React on disk.
+#
+# The panel imports components from `@heyo-sh/heyo-ui`, and React is a peer
+# of both. Bun's default hoisted layout can realise two physical copies of
+# the same React version — two module instances — and the second has no
+# dispatcher installed: "Invalid hook call", a panel that does not render and
+# a DOM suite that fails before its first assertion. The isolated linker
+# (pnpm's layout) stores every package once and links to it, so every
+# importer, the bundler included, resolves the same `react`.
+[install]
+linker = "isolated"
+
+# `bun test` is the packages' unit and DOM suites. The Playwright scenarios
+# under `e2e/` are `*.spec.ts` too; they run with `bun run test:e2e`.
+[test]
+root = "packages"

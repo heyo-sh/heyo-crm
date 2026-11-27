@@ -1,0 +1,186 @@
+/**
+ * Cloudflare D1, and the same file when there is no Worker.
+ *
+ * Inside a Worker the binding comes from the runtime — `wrangler.json`
+ * declares it, the platform injects it, and it does not exist a moment
+ * earlier, which is why this is a factory. Outside one (the CLI:
+ * `heyo-crm migrate`, `status`, `seed`) there is no binding at all, so the
+ * same SQLite file Wrangler keeps under `.wrangler/state` is opened directly.
+ *
+ * That second branch is not a convenience: D1 is SQLite, the dialect is
+ * identical, and without it a project could not migrate or seed itself
+ * without deploying first.
+ */
+const database: DatabaseAdapterFactory = async () => {
+  const binding = (await workerEnv()).DB as D1Database | undefined;
+  if (binding) return d1(binding);
+  if (process.env.HEYO_D1_REMOTE === "1") return d1(remoteD1());
+
+  return sqlite(await openLocalD1(), { id: "d1" });
+};
+
+/**
+ * Opens Wrangler's local database with whichever SQLite this runtime has.
+ *
+ * The specifiers are written out literally rather than looped over, which is
+ * not a style choice: a bundler cannot follow `import(variable)`, and the
+ * dev server bundles this file. Neither branch is reached inside a Worker,
+ * where the binding above answered first.
+ */
+async function openLocalD1(): Promise<SqliteDatabase> {
+  const file = await localD1File();
+  try {
+    const { DatabaseSync } = await import("node:sqlite");
+    return new DatabaseSync(file) as unknown as SqliteDatabase;
+  } catch {
+    const { Database } = (await import("bun:sqlite")) as unknown as {
+      Database: new (path: string) => SqliteDatabase;
+    };
+    return new Database(file);
+  }
+}
+
+/**
+ * Wrangler's local D1, found rather than configured.
+ *
+ * Miniflare names the file after a hash of the binding, so the path cannot
+ * be written down; the newest `.sqlite` under its state directory is the
+ * one the dev server and `wrangler d1 … --local` share. When there is none
+ * yet, `heyo-crm migrate` asks Wrangler to create it and tries again.
+ */
+async function localD1File(): Promise<string> {
+  const { readdir, stat } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const root = join(
+    process.cwd(),
+    ".wrangler",
+    "state",
+    "v3",
+    "d1",
+    "miniflare-D1DatabaseObject",
+  );
+
+  let entries: string[];
+  try {
+    // Miniflare keeps its own `metadata.sqlite` beside the database; the
+    // database is the file named after the binding's hash.
+    entries = (await readdir(root)).filter(
+      (name) => /^[0-9a-f]{16,}\.sqlite$/.test(name),
+    );
+  } catch {
+    entries = [];
+  }
+  if (entries.length === 0) {
+    throw new Error(
+      "No local D1 database yet. Run `wrangler d1 execute DB --local --command 'SELECT 1'` or start the dev server once.",
+    );
+  }
+
+  const stats = await Promise.all(
+    entries.map(async (name) => ({
+      name,
+      at: (await stat(join(root, name))).mtimeMs,
+    })),
+  );
+  stats.sort((left, right) => right.at - left.at);
+  return join(root, (stats[0] as { name: string }).name);
+}
+
+/** Explicit CLI-only access to production D1; never selected implicitly. */
+function remoteD1(): D1Database {
+  const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const database = process.env.CLOUDFLARE_D1_DATABASE_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!account || !database || !token) {
+    throw new Error(
+      "HEYO_D1_REMOTE=1 needs CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID and CLOUDFLARE_API_TOKEN (D1 Edit permission).",
+    );
+  }
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(account)}/d1/database/${encodeURIComponent(database)}/query`;
+
+  function prepare(sql: string, params: unknown[] = []): D1PreparedStatement {
+    async function query() {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ sql, params }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok)
+        throw new Error(`D1 query failed (HTTP ${response.status}).`);
+      const body = (await response.json()) as {
+        success: boolean;
+        result?: {
+          success: boolean;
+          results?: Record<string, unknown>[];
+          meta?: { changes?: number };
+        }[];
+      };
+      const result = body.result?.[0];
+      if (!body.success || !result?.success)
+        throw new Error(
+          "D1 rejected the query. Check permissions and apply migrations first.",
+        );
+      return result;
+    }
+    return {
+      bind: (...values) => prepare(sql, values),
+      async all<T>() {
+        return { results: (await query()).results as T[] | undefined };
+      },
+      async run<T>() {
+        const result = await query();
+        return {
+          results: result.results as T[] | undefined,
+          meta: result.meta,
+        };
+      },
+      // Read by `batch()` below; the REST API takes the raw statement.
+      sql,
+      params,
+    } as D1PreparedStatement & { sql: string; params: unknown[] };
+  }
+
+  /**
+   * The REST API runs several statements as one transaction when they are
+   * sent in one request, which is the property `batch()` promises.
+   */
+  async function batch<T>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]> {
+    const bodies = statements.map((statement) => {
+      const { sql, params } = statement as D1PreparedStatement & {
+        sql: string;
+        params: unknown[];
+      };
+      return { sql, params };
+    });
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        sql: bodies.map((body) => body.sql).join(";\n"),
+        params: bodies.flatMap((body) => body.params),
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) throw new Error(`D1 batch failed (HTTP ${response.status}).`);
+    const payload = (await response.json()) as {
+      success: boolean;
+      result?: {
+        success: boolean;
+        results?: T[];
+        meta?: { changes?: number };
+      }[];
+    };
+    if (!payload.success || !payload.result?.every((entry) => entry.success)) {
+      throw new Error("D1 rejected the batch; nothing was applied.");
+    }
+    return payload.result.map((entry) => ({ results: entry.results, meta: entry.meta }));
+  }
+  return { prepare, batch };
+}

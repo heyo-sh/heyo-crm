@@ -1,0 +1,36 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts", "e2e/**/*.ts"],
+      "project": ["scripts/**/*.ts", "e2e/**/*.ts"]
+    },
+    "packages/heyo-crm": {
+      "entry": [
+        "src/index.ts",
+        "src/types.ts",
+        "src/auth.ts",
+        "src/http.ts",
+        "src/jobs.ts",
+        "src/migrations.ts",
+        "src/query.ts",
+        "src/webhooks.ts",
+        "src/cli.ts",
+        "src/adapters/react-router.ts",
+        "src/db/sqlite.ts",
+        "src/db/d1.ts",
+        "test/**/*.test.ts",
+        "test/contract/*.ts"
+      ],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/create-heyo-crm": {
+      "entry": ["src/index.ts", "test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"]
+    },
+    "packages/heyo-crm-admin": {
+      "entry": ["src/index.ts", "src/app/main.tsx", "test/**/*.test.ts", "test/**/*.test.tsx"],
+      "project": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.css", "test/**/*.ts", "test/**/*.tsx"]
+    }
+  }
+}

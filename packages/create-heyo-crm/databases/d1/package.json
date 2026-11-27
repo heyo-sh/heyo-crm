@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+  }
+}

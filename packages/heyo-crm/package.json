@@ -1,0 +1,90 @@
+{
+  "name": "@heyo-sh/heyo-crm",
+  "version": "0.0.0",
+  "description": "CRM engine for sales teams working a SaaS funnel: clients, allocation, events from your app, signed webhooks. React Router + Cloudflare Workers + D1.",
+  "keywords": [
+    "crm",
+    "sales",
+    "typescript",
+    "cloudflare-workers",
+    "d1",
+    "react-router"
+  ],
+  "homepage": "https://heyo.sh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heyo-sh/heyo-crm.git",
+    "directory": "packages/heyo-crm"
+  },
+  "bugs": {
+    "url": "https://github.com/heyo-sh/heyo-crm/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "migrations",
+    "LICENSE",
+    "README.md"
+  ],
+  "bin": {
+    "heyo-crm": "./dist/cli.js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./dist/types.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "default": "./dist/auth.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "default": "./dist/http.js"
+    },
+    "./jobs": {
+      "types": "./dist/jobs.d.ts",
+      "default": "./dist/jobs.js"
+    },
+    "./migrations": {
+      "types": "./dist/migrations.d.ts",
+      "default": "./dist/migrations.js"
+    },
+    "./query": {
+      "types": "./dist/query.d.ts",
+      "default": "./dist/query.js"
+    },
+    "./webhooks": {
+      "types": "./dist/webhooks.d.ts",
+      "default": "./dist/webhooks.js"
+    },
+    "./react-router": {
+      "types": "./dist/adapters/react-router.d.ts",
+      "default": "./dist/adapters/react-router.js"
+    },
+    "./sqlite": {
+      "types": "./dist/db/sqlite.d.ts",
+      "default": "./dist/db/sqlite.js"
+    },
+    "./d1": {
+      "types": "./dist/db/d1.d.ts",
+      "default": "./dist/db/d1.js"
+    }
+  },
+  "scripts": {
+    "dev": "bun run build --watch",
+    "build": "rm -rf dist && bun run build:core && bun run build:types",
+    "build:core": "bun build src/index.ts src/types.ts src/auth.ts src/http.ts src/jobs.ts src/migrations.ts src/query.ts src/webhooks.ts src/cli.ts src/adapters/react-router.ts src/db/sqlite.ts src/db/d1.ts --outdir dist --root src --target node --production --splitting",
+    "build:types": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test"
+  }
+}

@@ -1,0 +1,54 @@
+name: Staging smoke
+
+# The deployment scenario (E2E-17): the main flow against a deployed,
+# isolated environment with real D1, R2, Queues and cron. Started by hand,
+# never by a pull request — the `staging` environment holds the secrets and
+# a fork's CI has no access to them. The suite refuses an origin whose host
+# does not say "staging" and asks for it to be typed twice, so a production
+# URL pasted into a secret is caught before a request is made.
+on:
+  workflow_dispatch:
+    inputs:
+      webhook:
+        description: "Also deliver to the staging receiver (uses the HEYO_E2E_STAGING_WEBHOOK secret)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Main flow on staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    env:
+      HEYO_E2E_STAGING_URL: ${{ secrets.HEYO_E2E_STAGING_URL }}
+      HEYO_E2E_STAGING_CONFIRM: ${{ secrets.HEYO_E2E_STAGING_CONFIRM }}
+      HEYO_E2E_STAGING_ADMIN: ${{ secrets.HEYO_E2E_STAGING_ADMIN }}
+      HEYO_E2E_STAGING_WEBHOOK: ${{ inputs.webhook && secrets.HEYO_E2E_STAGING_WEBHOOK || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install --with-deps chromium
+      - run: bun run test:e2e:staging
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-smoke-report
+          path: |
+            .heyo-playground/e2e/report
+            .heyo-playground/e2e/results
+          retention-days: 14
