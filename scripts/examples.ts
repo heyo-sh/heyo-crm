@@ -812,7 +812,6 @@ async function assertImports(example: Example, cookies: Cookies): Promise<string
         updated: number;
         skipped: number;
         invalid: number;
-        listId: string | null;
         hasReport: boolean;
       }
     | undefined;
@@ -829,12 +828,12 @@ async function assertImports(example: Example, cookies: Cookies): Promise<string
     job.created !== 30 ||
     job.skipped !== 1 ||
     job.invalid !== 1 ||
-    !job.listId ||
+    "listId" in job ||
     !job.hasReport
   )
     throw new Error(`import result: ${JSON.stringify(job)}`);
   const after = (await (
-    await send("GET", `/api/heyo-crm/clients?count=true&list=${job.listId}`, undefined, asAdmin)
+    await send("GET", `/api/heyo-crm/clients?count=true&import=${draft.id}`, undefined, asAdmin)
   ).json()) as {
     total: number;
     records: { owner_id: string | null; lifecycle: string; source: string }[];
@@ -863,20 +862,20 @@ async function assertImports(example: Example, cookies: Cookies): Promise<string
   )
     throw new Error("a salesperson read the report");
   lines.push(
-    "imports: the queue consumer ran the batches on workerd — 30 created in the pool, 1 skipped, 1 invalid, a source list and a private report",
+    "imports: the queue consumer ran the batches on workerd — 30 created in the pool, 1 skipped, 1 invalid, the rows filterable by import and a private report",
   );
 
   const bulk = await send(
     "POST",
     "/api/heyo-crm/clients/bulk",
-    { action: "archive", all: { list: job.listId, search: "Import 1" } },
+    { action: "archive", all: { import: draft.id, search: "Import 1" } },
     asAdmin,
   );
   const result = (await bulk.json()) as { affected: number; remaining: number };
   const archived = (await (
     await send(
       "GET",
-      `/api/heyo-crm/clients?count=true&list=${job.listId}&archived=only`,
+      `/api/heyo-crm/clients?count=true&import=${draft.id}&archived=only`,
       undefined,
       asAdmin,
     )
@@ -895,7 +894,7 @@ async function assertImports(example: Example, cookies: Cookies): Promise<string
   if (!timeline.entries.some((entry) => entry.type === "imported"))
     throw new Error(`timeline: ${JSON.stringify(timeline)}`);
   lines.push(
-    "records: a bulk archive by query ran against the whole list, and the client's timeline says it was imported",
+    "records: a bulk archive by query ran against everything the import made, and the client's timeline says it was imported",
   );
 
   return lines;
