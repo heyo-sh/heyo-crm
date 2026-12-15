@@ -31,7 +31,8 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     # No reviewers: the environment only limits publishing to main and is what
-    # the npm trusted publisher is bound to.
+    # the npm trusted publishers are bound to. Publishing authenticates with
+    # OIDC only; there is no npm token to fall back to.
     environment: npm
     permissions:
       contents: write
@@ -99,7 +100,3 @@ jobs:
         with:
           script: bun run release
           github-token: ${{ steps.app.outputs.token }}
-        env:
-          # Until every package has an npm trusted publisher; npm prefers OIDC
-          # (id-token: write) when one is configured, so this is only a fallback.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
