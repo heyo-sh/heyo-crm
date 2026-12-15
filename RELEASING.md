@@ -25,16 +25,15 @@ does not mean they have been published.
    not add required reviewers: merging a changeset into `main` is the release
    decision.
 4. Add the token as the `NPM_TOKEN` secret in that `npm` environment, not as a
-   repository-wide secret. The publish job reads it as `NODE_AUTH_TOKEN`. While
-   the repository is private on the free plan, environment secrets are not
-   available: use a repository secret until it is public.
+   repository-wide secret. The publish job reads it as `NODE_AUTH_TOKEN`.
 5. In npm, enable 2FA for the owning account or organization and grant publish
    access only to the required maintainers.
 6. Install the organization's `heyo-release` GitHub App on the repository and
    add it to the bypass list of the `main` ruleset. Set the
-   `HEYO_RELEASE_CLIENT_ID` variable and the `HEYO_RELEASE_PRIVATE_KEY` secret.
-   While the repository is private on the free plan it has no ruleset and no
-   Dependabot auto-merge (nothing would require the checks first). The app
+   `HEYO_RELEASE_CLIENT_ID` variable and the `HEYO_RELEASE_PRIVATE_KEY` secret,
+   and both again as Dependabot secrets for `dependabot-automerge.yml`. The
+   ruleset requires `Quality`, the three `Example` jobs, `End to end` and
+   CodeQL, so Dependabot's auto-merge waits for all of them. The app
    commits the versions to `main`; `GITHUB_TOKEN` cannot bypass the ruleset,
    and the pushes and merges it makes do not start workflows.
 7. Once the packages exist on npm, configure their **Trusted Publisher** for
