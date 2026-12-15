@@ -18,17 +18,25 @@ does not mean they have been published.
 
 1. In npm, verify that the account creating the token belongs to the `@heyo-sh`
    organization and can publish organization packages. Do not create the
-   package in npm's UI: the first approved release creates it.
+   package in npm's UI: the first release creates it.
 2. For the first publish only, create an npm automation or granular token with
    publish access to the packages (or to the `@heyo-sh` scope).
-3. In GitHub, create an environment named `npm`, restrict it to `main`, and add
-   the reviewers required for a production release.
+3. In GitHub, create an environment named `npm` and restrict it to `main`. Do
+   not add required reviewers: merging a changeset into `main` is the release
+   decision.
 4. Add the token as the `NPM_TOKEN` secret in that `npm` environment, not as a
-   repository-wide secret. The publish job reads it as `NODE_AUTH_TOKEN`.
+   repository-wide secret. The publish job reads it as `NODE_AUTH_TOKEN`. While
+   the repository is private on the free plan, environment secrets are not
+   available: use a repository secret until it is public.
 5. In npm, enable 2FA for the owning account or organization and grant publish
    access only to the required maintainers.
-6. In GitHub Actions settings, allow the workflow `GITHUB_TOKEN` to create pull
-   requests and write repository contents.
+6. Install the organization's `heyo-release` GitHub App on the repository and
+   add it to the bypass list of the `main` ruleset. Set the
+   `HEYO_RELEASE_CLIENT_ID` variable and the `HEYO_RELEASE_PRIVATE_KEY` secret.
+   While the repository is private on the free plan it has no ruleset and no
+   Dependabot auto-merge (nothing would require the checks first). The app
+   commits the versions to `main`; `GITHUB_TOKEN` cannot bypass the ruleset,
+   and the pushes and merges it makes do not start workflows.
 7. Once the packages exist on npm, configure their **Trusted Publisher** for
    the `heyo-sh/heyo-crm` repository, the `release.yml` workflow and the `npm`
    environment, then remove `NPM_TOKEN`. The workflow already requests
@@ -40,14 +48,24 @@ does not mean they have been published.
 
 ## Normal release flow
 
+Merge = release: there is no version pull request and no approval step.
+
 1. For every user-facing change, run `bun run changeset`, choose the smallest
-   correct semver bump and commit the generated file.
-2. Merge the pull request into `main`.
+   correct semver bump and commit the generated file with the change.
+2. Merge the pull request into `main` (or turn on auto-merge when opening it).
 3. The **Release** workflow verifies `main` with the full CI — quality, the
-   example matrix and the end-to-end suite — and opens or updates a version
-   pull request.
-4. Review and merge it. The workflow then asks for approval of the `npm`
-   environment and publishes the versioned packages.
+   example matrix and the end-to-end suite. The `heyo-release`
+   app then runs `bun run version-packages`, commits the versions and
+   changelogs straight to `main`, publishes them to npm and creates the tags
+   and GitHub Releases.
+
+A merge without changesets only runs the verification. When several pull
+requests land in quick succession, the newest Release run versions all of their
+changesets together and the older runs end with a notice. If publishing fails
+after the version commit landed, fix the cause and start **Release** by hand on
+`main` (Actions → Release → Run workflow): a manual run publishes every version
+that is not on npm yet. Re-running the failed run does nothing, because `main`
+has moved on.
 
 ## Before a release
 
@@ -73,8 +91,9 @@ does not mean they have been published.
    `--no-install`. The panel's peer dependency on the engine must be an exact
    version, not `workspace:*` (npm does not rewrite that protocol when
    packing); `test/pack.test.ts` guards it.
-7. Run `bun install --frozen-lockfile` on a clean checkout. Approve publication
-   only after all checks and credentials/trusted-publisher setup are complete.
+7. Run `bun install --frozen-lockfile` on a clean checkout. Merge the changeset
+   only after all checks and credentials/trusted-publisher setup are complete:
+   the merge publishes.
 
 Migrations deserve particular care: a file in `migrations/` that was applied
 is checksummed, so it is never edited — a change is a new file, mirrored in
