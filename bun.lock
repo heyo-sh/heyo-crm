@@ -19,7 +19,7 @@
     },
     "packages/create-heyo-crm": {
       "name": "@heyo-sh/create-heyo-crm",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "bin": {
         "create-heyo-crm": "./dist/index.js",
       },
@@ -29,14 +29,14 @@
     },
     "packages/heyo-crm": {
       "name": "@heyo-sh/heyo-crm",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "bin": {
         "heyo-crm": "./dist/cli.js",
       },
     },
     "packages/heyo-crm-admin": {
       "name": "@heyo-sh/heyo-crm-admin",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@happy-dom/global-registrator": "21.0.4",
         "@heyo-sh/heyo-crm": "workspace:*",
