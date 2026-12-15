@@ -1,6 +1,6 @@
 {
   "name": "@heyo-sh/create-heyo-crm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create a Heyo CRM project: React Router on Cloudflare Workers with D1, R2 and Queues.",
   "keywords": [
     "crm",

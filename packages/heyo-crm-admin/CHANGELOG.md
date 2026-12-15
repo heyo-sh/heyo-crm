@@ -1,5 +1,13 @@
 # @heyo-sh/heyo-crm-admin
 
+## 0.1.1
+
+### Patch Changes
+
+- 20c9de7: Publish through npm trusted publishing, with provenance attestations.
+- Updated dependencies [20c9de7]
+  - @heyo-sh/heyo-crm@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
