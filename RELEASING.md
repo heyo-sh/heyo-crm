@@ -41,6 +41,11 @@ does not mean they have been published.
    the `heyo-sh/heyo-crm` repository, the `release.yml` workflow and the `npm`
    environment, then remove `NPM_TOKEN`. The workflow already requests
    `id-token: write`, so publishing continues over OIDC.
+   Do not create the configurations ahead of time: npm expires a trusted
+   publisher that has not completed a publish within two days, while a
+   validated one never expires. Create them right before a release and, under
+   **Allowed actions**, also allow `npm publish`; with `npm stage publish`
+   alone every release waits for an approval on npmjs.com.
 8. Optional, for the **Staging smoke** workflow: create an environment named
    `staging` with the `HEYO_E2E_STAGING_URL`, `HEYO_E2E_STAGING_CONFIRM`,
    `HEYO_E2E_STAGING_ADMIN` and `HEYO_E2E_STAGING_WEBHOOK` secrets described
