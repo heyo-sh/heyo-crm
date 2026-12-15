@@ -38,8 +38,8 @@ does not mean they have been published.
    and the pushes and merges it makes do not start workflows.
 7. Once the packages exist on npm, configure their **Trusted Publisher** for
    the `heyo-sh/heyo-crm` repository, the `release.yml` workflow and the `npm`
-   environment, then remove `NPM_TOKEN`. The workflow already requests
-   `id-token: write`, so publishing continues over OIDC.
+   environment, then remove `NPM_TOKEN`. The workflow requests
+   `id-token: write` and publishes over OIDC only.
    Do not create the configurations ahead of time: npm expires a trusted
    publisher that has not completed a publish within two days, while a
    validated one never expires. Create them right before a release and, under
